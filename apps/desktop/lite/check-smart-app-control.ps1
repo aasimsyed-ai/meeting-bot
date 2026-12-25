@@ -62,7 +62,9 @@ Write-Host "`n== Uninstall"
 Start-Process (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Voice Assistant.lnk')
 Start-Sleep 12
 & "$home2\Uninstall.cmd"
-if ($LASTEXITCODE -ne 0 -or (Test-Path $home2)) { throw 'Uninstall.cmd left something behind' }
+Start-Sleep 5
+if ($LASTEXITCODE -ne 0) { throw "Uninstall.cmd ended with $LASTEXITCODE" }
+if (Test-Path $home2) { Get-ChildItem $home2 -Recurse | Select-Object -First 20 -ExpandProperty FullName; throw 'Uninstall.cmd left something behind' }
 
 Write-Host "`n== What the rules blocked"
 Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3077 } -ErrorAction SilentlyContinue |
