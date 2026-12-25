@@ -51,6 +51,7 @@ Data is not encrypted at rest beyond the OS account's own protection (for exampl
 
 - Off until the user turns it on. Tests use a stand-in computer, never the real one.
 - Microphone audio is turned into text on the device and never saved. With Hands-free on, words before "Hey computer" are dropped. Recent commands are kept in memory only.
+- The script edition (ADR-020) serves its page on 127.0.0.1 only. Requests need a secret made at each start and the right host and origin. The Claude key is locked with Windows data protection. Node.js and the speech engine are checked against pinned hashes, and Node.js also for its signature, before use.
 - Smart control sends the command and pictures of the main screen to Claude while a job runs, so anything visible is included. Without it, nothing is sent by the assistant itself (a web search opens in the browser as usual).
 - PowerShell scripts, restart and shut down never run until the user approves them in the app. The exact script is shown.
 - Asking before sending, buying or deleting by mouse and keyboard is an instruction to the model, not a technical lock. The user should watch it work.

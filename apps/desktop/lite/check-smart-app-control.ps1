@@ -28,13 +28,20 @@ try { $out = & $bad; Write-Host "After: $out" } catch { $blocked = $true; Write-
 if (-not $blocked) { throw 'The unsigned program still ran, so the rules are not on.' }
 
 Write-Host "`n== Install"
-& '.\out-lite\Voice Assistant\Install.cmd' -Quiet
-if ($LASTEXITCODE -ne 0) { throw 'Install.cmd failed' }
+# The same line people paste, with the version of this test run.
+Invoke-RestMethod "https://raw.githubusercontent.com/aasimsyed-ai/meeting-bot/$env:VOICE_ASSISTANT_REF/windows/get-voice-assistant.ps1" | Invoke-Expression
 $home2 = "$env:LOCALAPPDATA\Voice Assistant"
+$programs = @(Get-ChildItem $home2 -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll', '.node', '.sys' })
+Write-Host "Program files installed: $($programs.FullName)"
+if ($programs.Count -ne 1 -or $programs[0].Name -ne 'node.exe') { throw 'There should be only the signed Node.js' }
 
 Write-Host "`n== Use"
 & "$home2\node\node.exe" lite\check-installed.mjs "$home2\app" command.wav
 if ($LASTEXITCODE -ne 0) { throw 'Using it failed' }
+
+Write-Host "`n== Install again from the folder, as an update"
+& '..\..\windows\voice-assistant\Install.cmd' -Quiet
+if ($LASTEXITCODE -ne 0) { throw 'Install.cmd failed' }
 
 Write-Host "`n== Open from the desktop icon"
 Start-Process (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Voice Assistant.lnk')
@@ -51,7 +58,7 @@ if (Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq 
 Write-Host 'Closing the window ended it.'
 
 Write-Host "`n== Uninstall"
-& '.\out-lite\Voice Assistant\Uninstall.cmd'
+& "$home2\Uninstall.cmd"
 if ($LASTEXITCODE -ne 0 -or (Test-Path $home2)) { throw 'Uninstall.cmd left something behind' }
 
 Write-Host "`n== What the rules blocked"

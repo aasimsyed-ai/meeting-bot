@@ -153,3 +153,11 @@ A sandboxed preload can only `require` a few built-in modules, so a shared chunk
 **Why.** Rules are instant, free, private and predictable, which suits most daily commands. Bigger jobs need something that can see the screen. A script that uses only what Windows ships needs no compiler, no extra dependency and can be read by anyone.
 
 **Trade-off.** The rules know a limited set of phrases, in English. Only the main screen is used. Programs running as administrator cannot be controlled. Asking before clicks that send, buy or delete relies on the model following its instructions; scripts, restart and shut down are always held by the app itself until the user says yes.
+
+## ADR-020: A script edition of the voice assistant for Smart App Control
+
+**Context.** Windows Smart App Control blocks our unsigned app, has no allow button for one app, and signing costs money.
+
+**Decision.** The assistant also ships as a folder of scripts. Signed Node.js runs the same assistant code, Edge shows a page served on 127.0.0.1, Windows PowerShell does the work, and speech recognition is the WebAssembly build of the same engine. Every request to the local page needs a secret made at each start, plus the right host and origin.
+
+**Consequences.** Nothing unsigned has to run and Smart App Control stays on. It covers the voice assistant only. The built copy is kept in the repository so installing needs no build tools, and CI checks that it matches its source. CI also installs and uses it under Microsoft's sample Smart App Control policy, which is close to, but not the same as, the one on a person's PC.

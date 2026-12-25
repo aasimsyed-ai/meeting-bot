@@ -7,3 +7,4 @@ coverage/
 packages/core/fixtures/**/*.json
 playwright-report/
 test-results/
+windows/voice-assistant/

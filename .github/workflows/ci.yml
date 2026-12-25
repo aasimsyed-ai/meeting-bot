@@ -37,6 +37,11 @@ jobs:
       - name: Dependency audit (production, high and critical)
         run: pnpm audit --prod --audit-level high
       - run: pnpm --filter @meeting-assistant/desktop build
+      - name: The ready-to-install voice assistant matches its source
+        run: |
+          pnpm --filter @meeting-assistant/desktop build:lite
+          git add -A windows/voice-assistant
+          git diff --cached --exit-code --stat
 
   app:
     name: App tests (${{ matrix.os }})
@@ -218,6 +223,7 @@ jobs:
         shell: powershell
         env:
           VOICE_ASSISTANT_NOPAUSE: '1'
+          VOICE_ASSISTANT_REF: ${{ github.event.pull_request.head.sha || github.sha }}
         run: ./lite/check-smart-app-control.ps1
 
   package:

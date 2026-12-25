@@ -12,6 +12,18 @@ Say what you need and the app does it on your PC.
 
 Press the shortcut again to stop. The first command takes a few seconds longer while the speech engine starts.
 
+## If Windows Smart App Control blocks the app
+
+Use the script edition. It does the same things without a program file of its own: signed Node.js runs it, Edge shows its window, and Windows PowerShell does the work. Leave Smart App Control on. Open PowerShell and paste:
+
+```powershell
+irm https://raw.githubusercontent.com/aasimsyed-ai/meeting-bot/claude/practical-wozniak-epjmbn/windows/get-voice-assistant.ps1 | iex
+```
+
+Then choose **Download** in its window. It covers the voice assistant only, not meeting notes. Settings, logs and speech files are in `%LOCALAPPDATA%\Voice Assistant`, with an `Uninstall.cmd` that removes them all.
+
+Its source is `apps/desktop/src/lite` and `apps/desktop/lite`. After changing it, run `pnpm --filter @meeting-assistant/desktop build:lite`, which also refreshes the ready copy in `windows/voice-assistant`. CI installs and uses it by voice with Microsoft's sample Smart App Control policy enforced, and first checks that an unsigned program is blocked.
+
 ## What it understands on its own (free, on your PC)
 
 - Open and close apps, switch between windows, minimize and maximize

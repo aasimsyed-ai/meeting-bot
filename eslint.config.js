@@ -8,6 +8,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/out/**',
       '**/out-lite/**',
+      'windows/voice-assistant/**',
       '**/dist/**',
       '**/release/**',
       '**/coverage/**',

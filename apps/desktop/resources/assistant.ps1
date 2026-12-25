@@ -6,7 +6,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, System.Security
 
 Add-Type -TypeDefinition @'
 using System;
@@ -365,9 +365,14 @@ function Invoke-Op($r) {
       $c = [System.Windows.Forms.Cursor]::Position
       @{ x = ($c.X - $b.X) / $b.Width; y = ($c.Y - $b.Y) / $b.Height }
     }
-    'protect' { ConvertFrom-SecureString (ConvertTo-SecureString ([string]$r.text) -AsPlainText -Force) }
+    # Windows' own protection: only this Windows user, on this PC, can read it back.
+    'protect' {
+      $bytes = [System.Text.Encoding]::UTF8.GetBytes([string]$r.text)
+      [Convert]::ToBase64String([System.Security.Cryptography.ProtectedData]::Protect($bytes, $null, 'CurrentUser'))
+    }
     'unprotect' {
-      (New-Object Management.Automation.PSCredential 'x', (ConvertTo-SecureString ([string]$r.text))).GetNetworkCredential().Password
+      $bytes = [Convert]::FromBase64String([string]$r.text)
+      [System.Text.Encoding]::UTF8.GetString([System.Security.Cryptography.ProtectedData]::Unprotect($bytes, $null, 'CurrentUser'))
     }
     'speak' { Speak ([string]$r.text) }
     'hush' { if ($script:voice) { [void]$script:voice.Speak('', 3) } }
