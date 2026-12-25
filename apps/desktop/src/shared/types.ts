@@ -45,6 +45,7 @@ export interface Settings {
   privacy: { deleteAudioAfterProcessing: boolean; keepMeetingsDays: 0 | 30 | 90 | 365 };
   notifications: boolean;
   appearance: 'system' | 'light' | 'dark';
+  assistant: AssistantSettings;
 }
 
 export type SettingsPatch = {
@@ -56,7 +57,44 @@ export type SettingsPatch = {
   privacy?: Partial<Settings['privacy']>;
   notifications?: boolean;
   appearance?: Settings['appearance'];
+  assistant?: Partial<AssistantSettings>;
 };
+
+// ---------------------------------------------------------------- Voice assistant
+
+export const ASSISTANT_SHORTCUTS = [
+  'Control+Shift+Space',
+  'Control+Alt+Space',
+  'Control+Shift+A',
+  'F9',
+] as const;
+export type AssistantShortcut = (typeof ASSISTANT_SHORTCUTS)[number];
+
+export interface AssistantSettings {
+  enabled: boolean;
+  shortcut: AssistantShortcut;
+  /** Keep listening for "Hey computer". Words are checked on this computer and then dropped. */
+  handsFree: boolean;
+  /** Let Claude see the screen and use the mouse and keyboard for bigger jobs. */
+  smart: boolean;
+  /** Say answers out loud. */
+  speak: boolean;
+}
+
+export interface AssistantStatus {
+  supported: boolean;
+  state: 'idle' | 'listening' | 'thinking' | 'working' | 'confirm';
+  heard: string;
+  message: string;
+  ok: boolean;
+  question: { question: string; detail?: string } | null;
+  /** False when another program already uses the shortcut. */
+  shortcutOk: boolean;
+  /** Listening for the wake words right now. */
+  handsFree: boolean;
+  /** Newest first. Kept only until the app closes. */
+  history: { id: number; heard: string; reply: string; ok: boolean; at: string }[];
+}
 
 // ---------------------------------------------------------------- Permissions
 
@@ -293,6 +331,7 @@ export type AppEvent =
   | { type: 'tasks-changed' }
   | { type: 'detected-meeting'; meeting: DetectedMeeting | null }
   | { type: 'model'; status: ModelStatus }
+  | { type: 'assistant'; status: AssistantStatus }
   | { type: 'navigate'; to: string }
   | { type: 'notice'; tone: 'info' | 'success' | 'warning' | 'error'; message: string }
   | { type: 'update'; state: 'available' | 'downloaded'; version: string };

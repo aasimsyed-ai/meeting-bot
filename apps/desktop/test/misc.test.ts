@@ -20,7 +20,7 @@ import { SecretStore } from '../src/main/secrets';
 import { openDatabase } from '../src/main/db/database';
 import { Repo } from '../src/main/db/repo';
 import { IPC_SCHEMAS } from '../src/shared/ipc';
-import { CAPTURE_CHANNELS } from '../src/shared/channels';
+import { CAPTURE_CHANNELS, OVERLAY_CHANNELS } from '../src/shared/channels';
 import {
   downloadFiles,
   downloadModel,
@@ -264,6 +264,10 @@ describe('IPC entry point', () => {
 });
 
 describe('preload bridges', () => {
+  it('overlay preload uses the same channel names as the main process', () => {
+    const src = readFileSync(join(__dirname, '../src/preload/overlay.ts'), 'utf8');
+    for (const name of Object.values(OVERLAY_CHANNELS)) expect(src).toContain(`'${name}'`);
+  });
   it('capture preload uses the same channel names as the main process', () => {
     const src = readFileSync(join(__dirname, '../src/preload/capture.ts'), 'utf8');
     expect(src).toContain(`'${CAPTURE_CHANNELS.audio}'`);

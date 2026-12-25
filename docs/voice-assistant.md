@@ -1,0 +1,42 @@
+# Voice assistant (Windows)
+
+Say what you need and the app does it on your PC.
+
+![The Assistant page](screenshots/16-assistant.png)
+
+## Set up
+
+1. Open the app and choose **Assistant** on the left.
+2. Turn on **Voice assistant**. If the speech engine is not there yet, download it (one time, about 515 MB).
+3. Press **Ctrl + Shift + Space** anywhere and speak. It starts when you stop talking.
+
+Press the shortcut again to stop. The first command takes a few seconds longer while the speech engine starts.
+
+## What it understands on its own (free, on your PC)
+
+- Open and close apps, switch between windows, minimize and maximize
+- Open websites, and search Google, YouTube, Maps, Wikipedia or Amazon
+- Open any common page of Windows Settings ("open display settings")
+- Volume, brightness, dark mode, Bluetooth and Wi-Fi
+- Type what you say, press keys, copy, paste, undo, save, new tab, scroll
+- Play, pause and skip music
+- Screenshots, lock, sleep, restart, shut down
+- Start and stop meeting notes
+
+You can join commands: "Open Chrome and search for flights to Dubai".
+
+## Smart control (optional)
+
+For anything else, turn on **Smart control** and add your own Claude API key from https://platform.claude.com. Claude then looks at your screen and uses the mouse and keyboard, step by step. It costs a little credit per job, and pictures of your screen are sent to Claude while it works.
+
+It should ask before it sends, buys or deletes anything, but it can make mistakes, so keep an eye on it. Do not leave passwords or private things on the screen while it works. Move the mouse or press the shortcut to take over.
+
+## Hands-free (optional)
+
+Turn on **Hands-free** and say "Hey computer, open Spotify". The microphone stays on, but the listening happens on your PC and nothing is kept.
+
+## Limits
+
+- English commands
+- The main screen only
+- Programs running as administrator, and the Windows permission pop-up, cannot be controlled

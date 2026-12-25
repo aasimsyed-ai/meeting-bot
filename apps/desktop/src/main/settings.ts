@@ -15,6 +15,14 @@ export const DEFAULT_SETTINGS: Omit<Settings, 'ai'> & { ai: Omit<Settings['ai'],
     privacy: { deleteAudioAfterProcessing: true, keepMeetingsDays: 0 },
     notifications: true,
     appearance: 'system',
+    // Off until the user turns it on: it can use the whole computer.
+    assistant: {
+      enabled: false,
+      shortcut: 'Control+Shift+Space',
+      handsFree: false,
+      smart: false,
+      speak: true,
+    },
   };
 
 type Stored = typeof DEFAULT_SETTINGS;
@@ -46,6 +54,7 @@ export class SettingsService {
       transcription: { ...DEFAULT_SETTINGS.transcription, ...parsed.transcription },
       ai: { ...DEFAULT_SETTINGS.ai, ...parsed.ai },
       privacy: { ...DEFAULT_SETTINGS.privacy, ...parsed.privacy },
+      assistant: { ...DEFAULT_SETTINGS.assistant, ...parsed.assistant },
     };
     return this.cache;
   }
@@ -73,6 +82,7 @@ export class SettingsService {
       transcription: { ...s.transcription, ...patch.transcription },
       ai: { ...s.ai, ...patch.ai },
       privacy: { ...s.privacy, ...patch.privacy },
+      assistant: { ...s.assistant, ...patch.assistant },
     };
     next.profile.name = next.profile.name.trim();
     next.profile.email = next.profile.email.trim().toLowerCase();

@@ -20,13 +20,14 @@ export default defineConfig({
   },
   preload: {
     build: {
-      // Sandboxed preloads must be single files: the two preloads share no modules,
+      // Sandboxed preloads must be single files: the preloads share no modules,
       // so no shared chunk is emitted (see test/preload.test.ts).
       externalizeDeps: false,
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/preload/index.ts'),
           capture: resolve(__dirname, 'src/preload/capture.ts'),
+          overlay: resolve(__dirname, 'src/preload/overlay.ts'),
         },
         output: { format: 'cjs', entryFileNames: '[name].cjs' },
       },
@@ -41,6 +42,7 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
           capture: resolve(__dirname, 'src/renderer/capture.html'),
+          overlay: resolve(__dirname, 'src/renderer/overlay.html'),
         },
       },
     },

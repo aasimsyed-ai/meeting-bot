@@ -26,10 +26,12 @@ import {
 import { MailAppProvider, MockEmailProvider, type EmailProvider } from './email/providers';
 import { loadSampleData, removeSampleData } from './demo';
 import type { Env } from './env';
+import type { Assistant } from './assistant/assistant';
 import { log } from './log';
 import type { ArgsOf, Channel, Results } from '../shared/ipc';
 import type {
   AppEvent,
+  AssistantStatus,
   CaptureStatus,
   DetectedMeeting,
   ModelStatus,
@@ -86,11 +88,25 @@ export interface ServicesDeps {
   onSettingsChanged?: () => void;
   /** Screen access for reading slides and noticing the meeting window close. */
   screenSource?: ScreenSource;
+  /** The voice assistant, where this computer supports it. */
+  createAssistant?: (services: Services) => Assistant;
   /** Titles of the app's own windows, which are never treated as meetings. */
   ownTitles?: () => string[];
 }
 
 type Handlers = { [C in Channel]: (...args: ArgsOf<C>) => Promise<Results[C]> | Results[C] };
+
+const NO_ASSISTANT: AssistantStatus = {
+  supported: false,
+  state: 'idle',
+  heard: '',
+  message: '',
+  ok: true,
+  question: null,
+  shortcutOk: true,
+  handsFree: false,
+  history: [],
+};
 
 /** Everything the app does, independent of Electron's windows and menus. */
 export class Services {
@@ -101,6 +117,7 @@ export class Services {
   readonly processor: Processor;
   readonly session: CaptureSession;
   readonly backend: CaptureBackend;
+  readonly assistant: Assistant | null;
   private screen: ScreenWatcher | null = null;
   private email: EmailProvider;
   private modelStatus: ModelStatus;
@@ -166,6 +183,7 @@ export class Services {
       onChannelLost: (channel) => this.backend.channelLost?.(channel),
     });
     this.backend = deps.createBackend(this.session);
+    this.assistant = deps.createAssistant?.(this) ?? null;
   }
 
   principal(): Principal {
@@ -218,6 +236,7 @@ export class Services {
 
   async shutdown(): Promise<void> {
     this.closing = true;
+    await this.assistant?.dispose();
     if (this.session.isActive) {
       await this.backend.stop().catch(() => undefined);
       await this.session.stop();
@@ -319,6 +338,10 @@ export class Services {
     this.modelStatus = { ...this.modelStatus, ...s };
     this.deps.emit({ type: 'model', status: this.modelStatus });
     return this.modelStatus;
+  }
+
+  speechReady(): boolean {
+    return modelsReady(this.modelsRoot, this.settings.get().transcription.model);
   }
 
   private currentModelStatus(): ModelStatus {
@@ -665,6 +688,16 @@ export class Services {
         const answer = isQuestion ? answerQuestion(q, this.repo.memory(p(), q), me()) : null;
         return { query: q, hits, answer };
       },
+
+      'assistant:status': () => this.assistant?.status() ?? NO_ASSISTANT,
+      'assistant:toggle': () => {
+        if (this.settings.get().assistant.enabled) void this.assistant?.toggle();
+      },
+      'assistant:run': (command) => {
+        if (this.settings.get().assistant.enabled) void this.assistant?.run(command);
+      },
+      'assistant:confirm': (yes) => this.assistant?.confirm(yes),
+      'assistant:stop': () => this.assistant?.stop(),
 
       'data:deleteAll': async () => {
         if (this.session.isActive) await this.stopCapture();

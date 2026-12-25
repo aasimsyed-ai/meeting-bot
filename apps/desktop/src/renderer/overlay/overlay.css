@@ -1,0 +1,109 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+[hidden] {
+  display: none !important;
+}
+#card {
+  margin: 8px;
+  padding: 14px 16px;
+  border: 1px solid #3a3a44;
+  border-radius: 14px;
+  background: #18181c;
+  color: #ededf2;
+  font:
+    14px/1.45 'Segoe UI Variable Text',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  user-select: none;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#title {
+  flex: 1;
+  font-weight: 600;
+}
+#dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #9d9dab;
+}
+#card[data-state='listening'] #dot {
+  background: #ff6369;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+#card[data-state='thinking'] #dot,
+#card[data-state='working'] #dot {
+  background: #8b87ff;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+#card[data-state='confirm'] #dot {
+  background: #fbbf24;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dot {
+    animation: none !important;
+  }
+}
+p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+#heard {
+  color: #c4c4cf;
+}
+#hint {
+  color: #9d9dab;
+  font-size: 12px;
+}
+#detail {
+  max-height: 160px;
+  overflow: auto;
+  margin: 10px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #111114;
+  font:
+    12px/1.45 'Cascadia Mono',
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#answer {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+button {
+  padding: 6px 14px;
+  border: 1px solid #3a3a44;
+  border-radius: 8px;
+  background: #23232a;
+  color: inherit;
+  font: inherit;
+}
+button:hover {
+  background: #2e2e37;
+}
+#yes {
+  border-color: #4f46e5;
+  background: #4f46e5;
+  color: #fff;
+}

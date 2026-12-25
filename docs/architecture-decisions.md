@@ -145,3 +145,11 @@ A sandboxed preload can only `require` a few built-in modules, so a shared chunk
 **Decision.** The capture session reports whether audio is actually arriving; the live screen, sidebar and tray share one headline and never say "Taking notes" when nothing is heard. Lost sources are restarted automatically with backoff and on any audio device change, and "Try again" restarts them on request. Meeting audio is captured without Chromium's voice processing.
 
 **Why.** Found by the capture audit and harness: the app could claim to take notes while hearing nothing, could not recover a source mid-meeting, and captured loopback audio almost silent because of default voice processing.
+
+## ADR-019: Voice assistant on Windows
+
+**Decision.** The app can do things on the computer by voice. Everyday commands are matched by fixed rules on the device and only run when every part is understood. Anything else goes to Claude (the user's own key) only when Smart control is on, using screenshots, mouse and keyboard. Windows is driven through one PowerShell helper script instead of a native module. The assistant is off by default.
+
+**Why.** Rules are instant, free, private and predictable, which suits most daily commands. Bigger jobs need something that can see the screen. A script that uses only what Windows ships needs no compiler, no extra dependency and can be read by anyone.
+
+**Trade-off.** The rules know a limited set of phrases, in English. Only the main screen is used. Programs running as administrator cannot be controlled. Asking before clicks that send, buy or delete relies on the model following its instructions; scripts, restart and shut down are always held by the app itself until the user says yes.
