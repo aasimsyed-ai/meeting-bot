@@ -6,11 +6,11 @@ import { log } from '../log';
 import type { Services } from '../services';
 import { Assistant } from './assistant';
 import { Brain, type MessagesClient } from './brain';
+import { ElectronDesktop } from './electron-desktop';
 import { Overlay } from './overlay';
 import { TestDesktop } from './test-desktop';
 import { AssistantError, type Desktop } from './types';
 import { ElectronVoice } from './voice';
-import { WindowsDesktop } from './windows-desktop';
 
 export interface AssistantHost {
   assistant: Assistant;
@@ -50,7 +50,7 @@ export function createAssistant(opts: {
     env.appEnv === 'test'
       ? new TestDesktop()
       : process.platform === 'win32'
-        ? new WindowsDesktop({
+        ? new ElectronDesktop({
             helperPath: opts.helperPath,
             picturesDir: () => app.getPath('pictures'),
             stepAside,

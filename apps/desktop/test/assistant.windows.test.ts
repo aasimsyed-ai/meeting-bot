@@ -73,6 +73,26 @@ describe.runIf(process.platform === 'win32')('Windows helper', () => {
     });
   });
 
+  it('sees the screen, whole and in part, and says where the mouse is', async () => {
+    type Pic = { data: string; width: number; height: number };
+    const size = { maxWidth: 1366, maxHeight: 1024 };
+    const whole = await helper.call<Pic>('screenshot', size);
+    expect(Buffer.from(whole.data, 'base64').subarray(0, 2).toString('hex')).toBe('ffd8');
+    expect(whole.width).toBeLessThanOrEqual(1366);
+    const from = { x: 0.5, y: 0.5 };
+    const part = await helper.call<Pic>('screenshot', { ...size, from, to: { x: 0.6, y: 0.6 } });
+    expect(part.width).toBeGreaterThan(100);
+    await helper.call('mouse', { kind: 'move', at: { x: 0.25, y: 0.5 }, modifiers: [] });
+    const c = await helper.call<{ x: number; y: number }>('cursor');
+    expect(Math.hypot(c.x - 0.25, c.y - 0.5)).toBeLessThan(0.01);
+  });
+
+  it('locks a secret to this Windows user', async () => {
+    const locked = await helper.call<string>('protect', { text: 'my secret' });
+    expect(locked).not.toContain('my secret');
+    expect(await helper.call('unprotect', { text: locked })).toBe('my secret');
+  });
+
   it('switches dark mode on and off', async () => {
     await helper.call('dark', { on: true });
     await helper.call('dark', { on: false });

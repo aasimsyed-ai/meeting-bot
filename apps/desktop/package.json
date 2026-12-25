@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "build:lite": "vite build --config vite.lite.config.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "e2e": "electron-vite build && playwright test",
@@ -41,6 +42,7 @@
     "lucide-react": "^1.48.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "sherpa-onnx": "1.13.8",
     "vite": "^8.3.1"
   }
 }

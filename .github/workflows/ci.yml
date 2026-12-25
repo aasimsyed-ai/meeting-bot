@@ -178,6 +178,48 @@ jobs:
           MEETING_ASSISTANT_TEST_COMMAND_MODELS: ${{ github.workspace }}/.models
           MEETING_ASSISTANT_TEST_COMMAND_WAV: ${{ github.workspace }}/.models/command.wav
 
+  script-edition:
+    name: Voice assistant scripts under Smart App Control rules
+    needs: checks
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:lite
+      - uses: actions/upload-artifact@v7
+        with:
+          name: voice-assistant-windows
+          path: apps/desktop/out-lite
+          if-no-files-found: error
+          retention-days: 30
+      - name: Record a spoken command
+        run: |
+          curl -sSL -o tts.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2
+          /c/Windows/System32/tar.exe -xjf tts.tar.bz2
+          node scripts/synth-command.mjs vits-piper-en_US-libritts_r-medium command.wav "Switch to dark mode."
+      - name: The page in Edge
+        run: pnpm exec playwright test e2e/lite.spec.ts
+      - name: Defender scan
+        shell: powershell
+        run: |
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$pwd\out-lite" -DisableRemediation
+          if ($LASTEXITCODE -ne 0) { throw 'Defender reported something.' }
+      - name: Install, open and use it with Smart App Control rules enforced
+        shell: powershell
+        env:
+          VOICE_ASSISTANT_NOPAUSE: '1'
+        run: ./lite/check-smart-app-control.ps1
+
   package:
     name: Installer (${{ matrix.os }})
     needs: checks

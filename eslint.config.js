@@ -7,6 +7,7 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/out/**',
+      '**/out-lite/**',
       '**/dist/**',
       '**/release/**',
       '**/coverage/**',
@@ -38,6 +39,8 @@ export default tseslint.config(
         Buffer: 'readonly',
         URL: 'readonly',
         setTimeout: 'readonly',
+        fetch: 'readonly',
+        TextDecoderStream: 'readonly',
       },
     },
   },
@@ -53,6 +56,24 @@ export default tseslint.config(
       },
     },
     rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    // Plain scripts for the page of the script edition.
+    files: ['apps/desktop/lite/*.js'],
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        location: 'readonly',
+        navigator: 'readonly',
+        fetch: 'readonly',
+        Option: 'readonly',
+        AudioContext: 'readonly',
+        AudioWorkletNode: 'readonly',
+        AudioWorkletProcessor: 'readonly',
+        registerProcessor: 'readonly',
+        TextDecoderStream: 'readonly',
+      },
+    },
   },
   {
     files: ['apps/desktop/src/renderer/public/pcm-worklet.js'],

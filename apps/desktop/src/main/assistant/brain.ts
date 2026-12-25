@@ -277,17 +277,17 @@ export class Brain {
   }
 
   /** Moving the mouse by hand always gives control back to the user. */
-  private checkTakeover(): void {
-    const now = this.desktop.cursor();
+  private async checkTakeover(): Promise<void> {
+    const now = await this.desktop.cursor();
     if (this.expected && Math.hypot(now.x - this.expected.x, now.y - this.expected.y) > TAKEOVER)
       throw new AssistantError('You moved the mouse, so I stopped.', 'stopped');
   }
 
   private async input(act: () => Promise<void>): Promise<string> {
-    this.checkTakeover();
+    await this.checkTakeover();
     await this.desktop.stepAside();
     await act();
-    this.expected = this.desktop.cursor();
+    this.expected = await this.desktop.cursor();
     return 'OK';
   }
 
@@ -349,7 +349,7 @@ export class Brain {
         return mouse({ op: 'up', button: 'left' });
       case 'cursor_position': {
         if (!this.view) throw new Error('Take a screenshot first.');
-        const c = this.desktop.cursor();
+        const c = await this.desktop.cursor();
         return `X=${Math.round(c.x * this.view.width)}, Y=${Math.round(c.y * this.view.height)}`;
       }
       case 'scroll': {

@@ -94,9 +94,9 @@ export class SpeechEngine {
 
   static async create(
     paths: ModelPaths,
-    opts: { numThreads?: number; speakerLabels?: boolean } = {},
+    opts: { numThreads?: number; speakerLabels?: boolean; sherpa?: typeof Sherpa } = {},
   ): Promise<SpeechEngine> {
-    const sherpa = await loadSherpa();
+    const sherpa = opts.sherpa ?? (await loadSherpa());
     const numThreads = opts.numThreads ?? 2;
     const d = paths.asrDir;
     const modelConfig =

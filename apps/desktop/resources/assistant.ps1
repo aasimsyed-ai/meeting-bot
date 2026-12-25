@@ -6,6 +6,8 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -230,6 +232,54 @@ function Speak([string]$text) {
   [void]$script:voice.Speak($text, 19)
 }
 
+# The main screen, or a part of it, as a base64 JPEG. With "save" it is stored as a PNG instead.
+function Get-Screen($r) {
+  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $full = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  $g = [System.Drawing.Graphics]::FromImage($full)
+  try { $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size) }
+  finally { $g.Dispose() }
+  $small = $null
+  try {
+    if ($r.save) {
+      $dir = [Environment]::GetFolderPath('MyPictures')
+      $path = Join-Path $dir ('Screenshot ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + '.png')
+      $full.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+      return $path
+    }
+    $part = New-Object System.Drawing.Rectangle 0, 0, $b.Width, $b.Height
+    $most = 1.0
+    if ($r.from) {
+      $x = [int][Math]::Floor([Math]::Min($r.from.x, 0.999) * $b.Width)
+      $y = [int][Math]::Floor([Math]::Min($r.from.y, 0.999) * $b.Height)
+      $w = [int][Math]::Max(1, [Math]::Min($b.Width - $x, [Math]::Ceiling(($r.to.x - $r.from.x) * $b.Width)))
+      $h = [int][Math]::Max(1, [Math]::Min($b.Height - $y, [Math]::Ceiling(($r.to.y - $r.from.y) * $b.Height)))
+      $part = New-Object System.Drawing.Rectangle $x, $y, $w, $h
+      $most = 4.0
+    }
+    $scale = [Math]::Min($most, [Math]::Min($r.maxWidth / $part.Width, $r.maxHeight / $part.Height))
+    $w = [int][Math]::Max(1, [Math]::Round($part.Width * $scale))
+    $h = [int][Math]::Max(1, [Math]::Round($part.Height * $scale))
+    $small = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($small)
+    try {
+      $g.InterpolationMode = 'HighQualityBicubic'
+      $g.DrawImage($full, (New-Object System.Drawing.Rectangle 0, 0, $w, $h), $part, [System.Drawing.GraphicsUnit]::Pixel)
+    }
+    finally { $g.Dispose() }
+    $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+    $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
+    $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), ([long]82)
+    $stream = New-Object System.IO.MemoryStream
+    $small.Save($stream, $codec, $quality)
+    @{ data = [Convert]::ToBase64String($stream.ToArray()); width = $w; height = $h }
+  }
+  finally {
+    $full.Dispose()
+    if ($small) { $small.Dispose() }
+  }
+}
+
 function Invoke-Op($r) {
   switch ($r.op) {
     'ping' { 'pong' }
@@ -307,6 +357,17 @@ function Invoke-Op($r) {
         'restart' { shutdown.exe /r /t 5 | Out-Null }
         'shutdown' { shutdown.exe /s /t 5 | Out-Null }
       }
+    }
+    # The next ones are used by the script edition, which has no Electron to do them.
+    'screenshot' { Get-Screen $r }
+    'cursor' {
+      $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+      $c = [System.Windows.Forms.Cursor]::Position
+      @{ x = ($c.X - $b.X) / $b.Width; y = ($c.Y - $b.Y) / $b.Height }
+    }
+    'protect' { ConvertFrom-SecureString (ConvertTo-SecureString ([string]$r.text) -AsPlainText -Force) }
+    'unprotect' {
+      (New-Object Management.Automation.PSCredential 'x', (ConvertTo-SecureString ([string]$r.text))).GetNetworkCredential().Password
     }
     'speak' { Speak ([string]$r.text) }
     'hush' { if ($script:voice) { [void]$script:voice.Speak('', 3) } }

@@ -1,7 +1,4 @@
-import { desktopCapturer, screen, type NativeImage } from 'electron';
 import { execFile } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { bestMatch, type InstalledApp } from './apps';
 import { powershellPath, WindowsHelper } from './helper';
 import { keyCodes } from './keys';
@@ -26,26 +23,28 @@ interface OpenWindow {
 }
 
 /** Small enough to be quick, large enough to read ordinary text. Smaller text can be zoomed. */
-const MAX_WIDTH = 1366;
-const MAX_HEIGHT = 1024;
+export const MAX_WIDTH = 1366;
+export const MAX_HEIGHT = 1024;
 const APPS_FRESH_MS = 5 * 60_000;
 
-export class WindowsDesktop implements Desktop {
-  private readonly helper: WindowsHelper;
+/** Everything that goes through the PowerShell helper. How the screen is seen is up to the app. */
+export abstract class WindowsDesktop implements Desktop {
+  protected readonly helper: WindowsHelper;
   private apps: { at: number; list: InstalledApp[] } | null = null;
 
   constructor(
-    private readonly opts: {
+    private readonly base: {
       helperPath: string;
-      picturesDir: () => string;
       stepAside: () => Promise<void>;
+      /** Title of our own window, when it belongs to another program such as the browser. */
+      ownTitle?: string;
     },
   ) {
-    this.helper = new WindowsHelper(opts.helperPath);
+    this.helper = new WindowsHelper(base.helperPath);
   }
 
   stepAside(): Promise<void> {
-    return this.opts.stepAside();
+    return this.base.stepAside();
   }
 
   private async installed(fresh = false): Promise<InstalledApp[]> {
@@ -82,7 +81,8 @@ export class WindowsDesktop implements Desktop {
 
   async window(kind: WindowKind, name: string | null): Promise<string> {
     const list = ((await this.helper.call<OpenWindow[] | null>('windows')) ?? []).filter(
-      (w) => w.pid !== process.pid && w.title !== 'Program Manager',
+      (w) =>
+        w.pid !== process.pid && w.title !== 'Program Manager' && w.title !== this.base.ownTitle,
     );
     const found = name
       ? (bestMatch(
@@ -133,65 +133,14 @@ export class WindowsDesktop implements Desktop {
     await this.helper.call('power', { kind });
   }
 
-  private async capture(): Promise<NativeImage> {
-    const main = screen.getPrimaryDisplay();
-    const thumbnailSize = {
-      width: Math.round(main.size.width * main.scaleFactor),
-      height: Math.round(main.size.height * main.scaleFactor),
-    };
-    const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize });
-    const source = sources.find((s) => s.display_id === String(main.id)) ?? sources[0];
-    if (!source || source.thumbnail.isEmpty())
-      throw new AssistantError('I could not see the screen.');
-    return source.thumbnail;
-  }
-
-  async screenshot(region?: { from: Point; to: Point }): Promise<Picture> {
-    let img = await this.capture();
-    if (region) {
-      const { width, height } = img.getSize();
-      const x = Math.floor(region.from.x * width);
-      const y = Math.floor(region.from.y * height);
-      img = img.crop({
-        x,
-        y,
-        width: Math.max(1, Math.min(width - x, Math.ceil((region.to.x - region.from.x) * width))),
-        height: Math.max(
-          1,
-          Math.min(height - y, Math.ceil((region.to.y - region.from.y) * height)),
-        ),
-      });
-    }
-    const size = img.getSize();
-    const fit = Math.min(MAX_WIDTH / size.width, MAX_HEIGHT / size.height);
-    // Whole screens are only made smaller. Zoomed parts are made larger, to be readable.
-    const scale = region ? Math.min(fit, 4) : Math.min(fit, 1);
-    if (scale !== 1)
-      img = img.resize({
-        width: Math.max(1, Math.round(size.width * scale)),
-        height: Math.max(1, Math.round(size.height * scale)),
-        quality: 'best',
-      });
-    return { data: img.toJPEG(82).toString('base64'), ...img.getSize() };
-  }
-
-  async saveScreenshot(): Promise<string> {
-    const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
-    const path = join(this.opts.picturesDir(), `Screenshot ${stamp}.png`);
-    writeFileSync(path, (await this.capture()).toPNG());
-    return path;
-  }
+  abstract screenshot(region?: { from: Point; to: Point }): Promise<Picture>;
+  abstract saveScreenshot(): Promise<string>;
+  abstract cursor(): Point | Promise<Point>;
 
   async mouse(op: MouseOp): Promise<void> {
     const modifiers = 'modifiers' in op && op.modifiers ? keyCodes(op.modifiers) : [];
     const { op: kind, ...rest } = op;
     await this.helper.call('mouse', { ...rest, kind, modifiers });
-  }
-
-  cursor(): Point {
-    const p = screen.getCursorScreenPoint();
-    const { x, y, width, height } = screen.getPrimaryDisplay().bounds;
-    return { x: (p.x - x) / width, y: (p.y - y) / height };
   }
 
   runScript(script: string, signal: AbortSignal): Promise<string> {

@@ -66,7 +66,7 @@ export interface Desktop {
   saveScreenshot(): Promise<string>;
   mouse(op: MouseOp): Promise<void>;
   /** Mouse position as fractions of the main screen. */
-  cursor(): Point;
+  cursor(): Point | Promise<Point>;
   runScript(script: string, signal: AbortSignal): Promise<string>;
   speak(text: string): void;
   hush(): void;
