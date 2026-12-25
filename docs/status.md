@@ -42,8 +42,6 @@ No paid key, service or certificate is needed to build, test or use the product.
 
 ## Known limitations
 
-- New installs cannot get the meeting speech engine right now: upstream replaced the Parakeet v3 archive (2026-12-25) and the speaker model (2026-12-07) at the same URLs, and the app refuses files that do not match its pinned hashes. Existing installs keep working, and the voice assistant uses a model that still matches.
-
 See [platform support](platform-support.md), [capture-validation.md](capture-validation.md) and the open issues. The main ones:
 
 - Not validated on real hardware and real meeting apps.

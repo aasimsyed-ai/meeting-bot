@@ -132,6 +132,52 @@ jobs:
             apps/desktop/test-results
           if-no-files-found: ignore
 
+  speech-windows:
+    name: Real speech on Windows
+    needs: checks
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v6
+        with:
+          path: .models
+          key: speech-models-windows-${{ hashFiles('apps/desktop/src/main/transcription/models.ts') }}-v1
+      - name: Download speech models with the app's verified downloader
+        run: |
+          node --experimental-strip-types scripts/fetch-models.mts ../../.models
+          node --experimental-strip-types scripts/fetch-models.mts ../../.models moonshine-base-en
+      - name: Make a spoken meeting and a spoken command
+        run: |
+          TTS=../../.models/vits-piper-en_US-libritts_r-medium
+          if [ ! -d "$TTS" ]; then
+            curl -sSL -o tts.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2
+            /c/Windows/System32/tar.exe -xjf tts.tar.bz2 -C ../../.models
+          fi
+          node scripts/synth-meeting.mjs "$TTS" ../../.models/phoenix.wav
+          node scripts/synth-command.mjs "$TTS" ../../.models/command.wav
+      - name: Speech engine integration test
+        run: pnpm exec vitest run test/speech.integration.test.ts
+        env:
+          MEETING_ASSISTANT_TEST_MODELS: ${{ github.workspace }}/.models
+          MEETING_ASSISTANT_TEST_WAV: ${{ github.workspace }}/.models/phoenix.wav
+      - run: node -e "require('electron')" && pnpm build
+      - name: A spoken command, from the microphone to being done
+        run: pnpm exec playwright test e2e/assistant-voice.spec.ts
+        env:
+          MEETING_ASSISTANT_TEST_COMMAND_MODELS: ${{ github.workspace }}/.models
+          MEETING_ASSISTANT_TEST_COMMAND_WAV: ${{ github.workspace }}/.models/command.wav
+
   package:
     name: Installer (${{ matrix.os }})
     needs: checks

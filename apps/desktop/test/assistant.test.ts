@@ -465,5 +465,11 @@ describe('speech for commands', () => {
     expect(commandModel(root, 'parakeet-v3')).toBe('moonshine-base-en');
     install(ASR_MODELS['parakeet-v3']);
     expect(commandModel(root, 'parakeet-v3')).toBe('parakeet-v3');
+    // A copy installed before upstream replaced the file keeps working after an app update.
+    const f = ASR_MODELS['parakeet-v3'];
+    writeFileSync(join(root, `.${f.id}.installed`), f.earlier![0]!);
+    expect(commandModel(root, 'parakeet-v3')).toBe('parakeet-v3');
+    writeFileSync(join(root, `.${f.id}.installed`), 'something else');
+    expect(commandModel(root, 'parakeet-v3')).toBe('moonshine-base-en');
   });
 });
