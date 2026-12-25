@@ -175,6 +175,7 @@ export const IPC_SCHEMAS = {
   'email:copy': z.tuple([id]),
   'search:query': z.tuple([text(500)]),
   'assistant:status': z.tuple([]),
+  'assistant:getSpeech': z.tuple([]),
   'assistant:toggle': z.tuple([]),
   'assistant:run': z.tuple([text(1000).min(1)]),
   'assistant:confirm': z.tuple([z.boolean()]),
@@ -228,6 +229,7 @@ export interface Results {
   'email:copy': EmailResult;
   'search:query': SearchResult;
   'assistant:status': AssistantStatus;
+  'assistant:getSpeech': void;
   'assistant:toggle': void;
   'assistant:run': void;
   'assistant:confirm': void;

@@ -90,6 +90,7 @@ export interface AssistantStatus {
   question: { question: string; detail?: string } | null;
   /** False when another program already uses the shortcut. */
   shortcutOk: boolean;
+  speechReady: boolean;
   /** Listening for the wake words right now. */
   handsFree: boolean;
   /** Newest first. Kept only until the app closes. */

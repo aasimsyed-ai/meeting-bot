@@ -17,6 +17,7 @@ import { audioFiles, CaptureSession, discardAudio, type Transcriber } from './ca
 import { transcribeSavedAudio } from './capture/offline';
 import { ScreenWatcher, type ScreenSource } from './capture/screen';
 import {
+  downloadFiles,
   downloadModel,
   DownloadCancelled,
   emptyStatus,
@@ -26,6 +27,7 @@ import {
 import { MailAppProvider, MockEmailProvider, type EmailProvider } from './email/providers';
 import { loadSampleData, removeSampleData } from './demo';
 import type { Env } from './env';
+import { COMMAND_FILES, commandModel } from './assistant/speech';
 import type { Assistant } from './assistant/assistant';
 import { log } from './log';
 import type { ArgsOf, Channel, Results } from '../shared/ipc';
@@ -104,6 +106,7 @@ const NO_ASSISTANT: AssistantStatus = {
   ok: true,
   question: null,
   shortcutOk: true,
+  speechReady: false,
   handsFree: false,
   history: [],
 };
@@ -340,8 +343,51 @@ export class Services {
     return this.modelStatus;
   }
 
-  speechReady(): boolean {
-    return modelsReady(this.modelsRoot, this.settings.get().transcription.model);
+  /** Whether the assistant can hear, which needs less than meetings do. */
+  commandSpeechReady(): boolean {
+    return commandModel(this.modelsRoot, this.settings.get().transcription.model) !== null;
+  }
+
+  /** The small download the assistant needs when no speech engine is installed yet. */
+  private downloadCommandSpeech(): void {
+    if (this.download || this.commandSpeechReady()) return;
+    const ctrl = new AbortController();
+    this.download = ctrl;
+    const failed = (error: string | null) => this.setModelStatus({ downloading: false, error });
+    this.setModelStatus({ downloading: true, error: null, progress: 0 });
+    downloadFiles({
+      root: this.modelsRoot,
+      files: COMMAND_FILES,
+      fetcher: this.deps.fetcher,
+      signal: ctrl.signal,
+      onProgress: (done, total) => {
+        const progress = total ? done / total : 0;
+        if (Math.abs(progress - this.modelStatus.progress) >= 0.01 || progress === 1)
+          this.setModelStatus({ progress, totalBytes: total });
+      },
+    })
+      .then(
+        () => {
+          this.download = null;
+          this.setModelStatus(
+            emptyStatus(this.settings.get().transcription.model, this.modelsRoot),
+          );
+          this.deps.onSettingsChanged?.();
+        },
+        (err: Error) => {
+          log.warn('assistant_speech_download_failed', { error: err });
+          failed(
+            err instanceof DownloadCancelled
+              ? null
+              : /^(?:The |Could )/.test(err.message)
+                ? err.message
+                : 'The download did not finish. Check your internet connection and try again.',
+          );
+        },
+      )
+      .finally(() => {
+        this.download = null;
+      });
   }
 
   private currentModelStatus(): ModelStatus {
@@ -690,6 +736,7 @@ export class Services {
       },
 
       'assistant:status': () => this.assistant?.status() ?? NO_ASSISTANT,
+      'assistant:getSpeech': () => this.downloadCommandSpeech(),
       'assistant:toggle': () => {
         if (this.settings.get().assistant.enabled) void this.assistant?.toggle();
       },

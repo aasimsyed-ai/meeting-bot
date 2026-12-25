@@ -30,6 +30,7 @@ import { UtilityTranscriber } from './transcription/client';
 import { modelPaths } from './transcription/models';
 import { setupUpdater } from './updater';
 import { createIpcHandler } from './ipc-handler';
+import { commandPaths } from './assistant/speech';
 import { createAssistant, type AssistantHost } from './assistant/host';
 import { APP_CHANNELS } from '../shared/channels';
 import type { AppEvent, CaptureStatus } from '../shared/types';
@@ -42,6 +43,8 @@ if (env.fakePermissions) {
   // Test only: Chromium's fake microphone lets CI exercise the real capture path.
   app.commandLine.appendSwitch('use-fake-device-for-media-stream');
   app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
+  if (env.testMicAudio)
+    app.commandLine.appendSwitch('use-file-for-fake-audio-capture', `${env.testMicAudio}%noloop`);
 }
 if (process.platform === 'linux')
   app.commandLine.appendSwitch('enable-features', 'PulseaudioLoopbackForScreenShare');
@@ -180,8 +183,9 @@ async function main(): Promise<void> {
         createTranscriber: () =>
           new UtilityTranscriber(
             join(__dirname, 'transcription-worker.js'),
-            modelPaths(join(dataDir, 'models'), s.settings.get().transcription.model),
+            commandPaths(join(dataDir, 'models'), s.settings.get().transcription.model),
             2,
+            false,
           ),
         emit,
       });

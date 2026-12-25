@@ -78,6 +78,7 @@ export class Assistant {
       ok: this.ok,
       question: this.question?.req ?? null,
       shortcutOk: this.deps.shortcutOk(),
+      speechReady: this.deps.speechReady(),
       handsFree: this.micOn && this.state === 'idle',
       history: this.history,
     };
@@ -115,7 +116,7 @@ export class Assistant {
     if (!this.deps.speechReady()) {
       this.finish(
         '',
-        'The speech engine is not downloaded yet. You can get it in Settings.',
+        'The speech engine is not downloaded yet. You can get it on the Assistant page.',
         false,
       );
       return;

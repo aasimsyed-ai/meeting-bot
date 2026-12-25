@@ -82,7 +82,7 @@ export function createAssistant(opts: {
     brain: desktop ? new Brain(desktop, claude) : null,
     settings: () => services.settings.get().assistant,
     hasClaudeKey: () => Boolean(services.settings.claudeKey()),
-    speechReady: () => services.speechReady(),
+    speechReady: () => services.commandSpeechReady(),
     shortcutOk: () => shortcutOk,
     notes: {
       active: () => services.session.isActive,

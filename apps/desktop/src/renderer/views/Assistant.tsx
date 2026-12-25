@@ -4,7 +4,7 @@ import { ApiError, call } from '../api';
 import { useApp } from '../App';
 import { useAppEvent } from '../lib/hooks';
 import { Notice, Switch, useToast } from '../components/ui';
-import { ModelNotice } from './shared';
+import { ModelNotice, mb } from './shared';
 import {
   ASSISTANT_SHORTCUTS,
   type AssistantSettings,
@@ -54,6 +54,8 @@ export function AssistantView() {
   useEffect(() => void call('assistant:status').then(setStatus), []);
   useAppEvent((e) => {
     if (e.type === 'assistant') setStatus(e.status);
+    else if (e.type === 'model' && !e.status.downloading)
+      void call('assistant:status').then(setStatus);
   });
 
   const save = async (patch: Partial<AssistantSettings>) => {
@@ -105,7 +107,25 @@ export function AssistantView() {
 
           {a.enabled && (
             <>
-              {!model.ready && <ModelNotice />}
+              {!status.speechReady &&
+                (model.downloading ? (
+                  <ModelNotice compact />
+                ) : (
+                  <Notice
+                    tone={model.error ? 'warning' : 'accent'}
+                    action={
+                      <button
+                        className="btn btn-sm"
+                        onClick={() => void call('assistant:getSpeech')}
+                      >
+                        {model.error ? 'Try again' : 'Download'}
+                      </button>
+                    }
+                  >
+                    {model.error ??
+                      `To understand your voice on this computer, it needs a one-time download (${mb(251_000_000)}).`}
+                  </Notice>
+                ))}
               {!status.shortcutOk && (
                 <Notice tone="warning">
                   Another program already uses {pretty(a.shortcut)}. Pick a different shortcut
@@ -117,7 +137,7 @@ export function AssistantView() {
                 <div className="row">
                   <button
                     className={`btn btn-lg ${busy ? 'btn-danger' : 'btn-primary'}`}
-                    disabled={!busy && !model.ready}
+                    disabled={!busy && !status.speechReady}
                     onClick={() => void call(busy ? 'assistant:stop' : 'assistant:toggle')}
                   >
                     {busy ? <Square size={16} aria-hidden /> : <Mic size={16} aria-hidden />}

@@ -20,6 +20,7 @@ export class UtilityTranscriber implements Transcriber {
     private readonly workerPath: string,
     private readonly paths: ModelPaths,
     private readonly numThreads: number,
+    private readonly speakerLabels = true,
   ) {}
 
   onSegment(cb: (s: SpeechSegment) => void): void {
@@ -78,7 +79,12 @@ export class UtilityTranscriber implements Transcriber {
           }
         }
       });
-      this.post({ type: 'init', paths: this.paths, numThreads: this.numThreads });
+      this.post({
+        type: 'init',
+        paths: this.paths,
+        numThreads: this.numThreads,
+        speakerLabels: this.speakerLabels,
+      });
     });
   }
 

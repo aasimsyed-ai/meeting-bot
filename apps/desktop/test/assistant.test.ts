@@ -7,6 +7,11 @@ import { afterWakeWord, isStop, parseCommand, yesOrNo } from '../src/main/assist
 import { keyCodes } from '../src/main/assistant/keys';
 import { TestDesktop } from '../src/main/assistant/test-desktop';
 import type { AssistantSettings, AssistantStatus } from '../src/shared/types';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { COMMAND_FILES, commandModel } from '../src/main/assistant/speech';
+import { ASR_MODELS, type ModelFile } from '../src/main/transcription/models';
 import { tick, waitFor } from './helpers';
 
 describe('simple commands, understood without AI', () => {
@@ -443,5 +448,22 @@ describe('bigger jobs through Claude', () => {
     await expect(brain.run('no', run())).rejects.toThrow('cannot help');
     await brain.run('hi', run());
     expect(sent[3]!.messages).toHaveLength(1);
+  });
+});
+
+describe('speech for commands', () => {
+  it('needs only speech detection and one recognizer, and prefers the chosen one', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ma-command-speech-'));
+    const install = (f: ModelFile) => {
+      mkdirSync(join(root, f.dir ?? ''), { recursive: true });
+      if (f.fileName) writeFileSync(join(root, f.fileName), 'x');
+      writeFileSync(join(root, `.${f.id}.installed`), f.sha256);
+    };
+    expect(commandModel(root, 'parakeet-v3')).toBeNull();
+    expect(COMMAND_FILES.map((f) => f.id)).toEqual(['vad', 'moonshine-base-en']);
+    COMMAND_FILES.forEach(install);
+    expect(commandModel(root, 'parakeet-v3')).toBe('moonshine-base-en');
+    install(ASR_MODELS['parakeet-v3']);
+    expect(commandModel(root, 'parakeet-v3')).toBe('parakeet-v3');
   });
 });

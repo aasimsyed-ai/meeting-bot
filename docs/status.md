@@ -32,7 +32,7 @@ Meeting Assistant is a **working beta that has never been used in a real meeting
 
 ## Not tested
 
-- Voice assistant (Windows): the parts are tested, including the Windows helper on a real Windows machine in CI. Not tested: a person speaking to it on a real PC, Bluetooth and Wi-Fi switches, brightness, and Smart control with a real Claude key.
+- Voice assistant (Windows): the parts are tested, including the Windows helper on a real Windows machine in CI, and a recorded spoken command runs from the microphone to the result. Not tested: a person speaking to it on a real PC, Bluetooth and Wi-Fi switches, brightness, and Smart control with a real Claude key.
 
 Real Teams, Zoom, Meet and Slack calls; real Windows and Mac laptops; macOS permission prompts and AudioTee with permission; Windows WASAPI loopback on hardware; Bluetooth headsets; laptop speakers echoing into the microphone; real people's voices and accents; long meetings on a low-end laptop. Status for all: **NOT TESTED — REQUIRES REAL ACCOUNT/DEVICE**.
 
@@ -41,6 +41,8 @@ Real Teams, Zoom, Meet and Slack calls; real Windows and Mac laptops; macOS perm
 No paid key, service or certificate is needed to build, test or use the product. The default notes engine is offline; a free local model server is supported; tests use a deterministic mock AI. Production-only items (code signing, optional cloud AI, direct email sending) are release prerequisites, listed with costs in [release-prerequisites.md](release-prerequisites.md). Signing happens at release time.
 
 ## Known limitations
+
+- New installs cannot get the meeting speech engine right now: upstream replaced the Parakeet v3 archive (2026-12-25) and the speaker model (2026-12-07) at the same URLs, and the app refuses files that do not match its pinned hashes. Existing installs keep working, and the voice assistant uses a model that still matches.
 
 See [platform support](platform-support.md), [capture-validation.md](capture-validation.md) and the open issues. The main ones:
 

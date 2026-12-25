@@ -3,7 +3,7 @@ import type { EngineSegment, SpeakerLabel } from './engine';
 
 /** Messages between the main process and the transcription utility process. */
 export type ToWorker =
-  | { type: 'init'; paths: ModelPaths; numThreads: number }
+  | { type: 'init'; paths: ModelPaths; numThreads: number; speakerLabels: boolean }
   | { type: 'audio'; channel: 'mic' | 'system'; samples: Float32Array }
   | { type: 'flush'; id: number }
   | { type: 'finalize'; id: number };

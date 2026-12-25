@@ -7,7 +7,7 @@ Say what you need and the app does it on your PC.
 ## Set up
 
 1. Open the app and choose **Assistant** on the left.
-2. Turn on **Voice assistant**. If the speech engine is not there yet, download it (one time, about 515 MB).
+2. Turn on **Voice assistant**. If it asks for a speech download, choose **Download** (one time, about 250 MB). If you already have the speech engine for meetings, it uses that.
 3. Press **Ctrl + Shift + Space** anywhere and speak. It starts when you stop talking.
 
 Press the shortcut again to stop. The first command takes a few seconds longer while the speech engine starts.
