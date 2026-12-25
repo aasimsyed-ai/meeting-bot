@@ -20,7 +20,7 @@ import { SecretStore } from '../src/main/secrets';
 import { openDatabase } from '../src/main/db/database';
 import { Repo } from '../src/main/db/repo';
 import { IPC_SCHEMAS } from '../src/shared/ipc';
-import { CAPTURE_CHANNELS } from '../src/shared/channels';
+import { CAPTURE_CHANNELS, OVERLAY_CHANNELS } from '../src/shared/channels';
 import {
   downloadFiles,
   downloadModel,
@@ -264,6 +264,10 @@ describe('IPC entry point', () => {
 });
 
 describe('preload bridges', () => {
+  it('overlay preload uses the same channel names as the main process', () => {
+    const src = readFileSync(join(__dirname, '../src/preload/overlay.ts'), 'utf8');
+    for (const name of Object.values(OVERLAY_CHANNELS)) expect(src).toContain(`'${name}'`);
+  });
   it('capture preload uses the same channel names as the main process', () => {
     const src = readFileSync(join(__dirname, '../src/preload/capture.ts'), 'utf8');
     expect(src).toContain(`'${CAPTURE_CHANNELS.audio}'`);
@@ -358,6 +362,36 @@ describe('speech model download', () => {
     ).rejects.toThrow(/integrity check/);
     expect(files.some((f) => isInstalled(root, f))).toBe(false);
     expect(readdirSync(root)).toEqual([]);
+  });
+
+  it('cuts an addition out of a re-published file, only when the original comes back exactly', async () => {
+    const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+    const original = Buffer.from('model weights');
+    const added = Buffer.from('+extra+');
+    const served = Buffer.concat([original.subarray(0, 5), added, original.subarray(5)]);
+    const file = (want: string): ModelFile => ({
+      id: 'speaker',
+      url: 'https://example.test/speaker',
+      sha256: want,
+      bytes: served.length,
+      kind: 'file',
+      fileName: 'speaker.onnx',
+      published: { sha256: sha(served), added },
+    });
+    const get = (root: string, f: ModelFile) =>
+      downloadFiles({
+        root,
+        files: [f],
+        fetcher: async () => new Response(served),
+        signal: new AbortController().signal,
+        onProgress: () => undefined,
+      });
+    const root = mkdtempSync(join(tmpdir(), 'ma-models-'));
+    await get(root, file(sha(original)));
+    expect(readFileSync(join(root, 'speaker.onnx'))).toEqual(original);
+    const other = mkdtempSync(join(tmpdir(), 'ma-models-'));
+    await expect(get(other, file(sha(Buffer.from('x'))))).rejects.toThrow(/integrity check/);
+    expect(readdirSync(other)).toEqual([]);
   });
 
   it('reports server errors plainly', async () => {

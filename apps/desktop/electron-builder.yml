@@ -15,7 +15,7 @@ files:
 extraResources:
   - from: resources
     to: .
-    filter: ['*.png']
+    filter: ['*.png', '*.ps1']
 asarUnpack:
   - node_modules/sherpa-onnx-*/**
   - node_modules/audiotee/bin/**

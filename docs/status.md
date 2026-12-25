@@ -32,6 +32,9 @@ Meeting Assistant is a **working beta that has never been used in a real meeting
 
 ## Not tested
 
+- Voice assistant, script edition (ADR-020): CI installs it with the published line, uses it by voice, updates and removes it on a Windows machine with Microsoft's sample Smart App Control policy enforced. Not tested: a person's own PC with Smart App Control on.
+- Voice assistant (Windows): the parts are tested, including the Windows helper on a real Windows machine in CI, and a recorded spoken command runs from the microphone to the result. Not tested: a person speaking to it on a real PC, Bluetooth and Wi-Fi switches, brightness, and Smart control with a real Claude key.
+
 Real Teams, Zoom, Meet and Slack calls; real Windows and Mac laptops; macOS permission prompts and AudioTee with permission; Windows WASAPI loopback on hardware; Bluetooth headsets; laptop speakers echoing into the microphone; real people's voices and accents; long meetings on a low-end laptop. Status for all: **NOT TESTED — REQUIRES REAL ACCOUNT/DEVICE**.
 
 ## Development is free-first

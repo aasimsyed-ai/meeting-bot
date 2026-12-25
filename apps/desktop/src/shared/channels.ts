@@ -9,6 +9,19 @@ export const CAPTURE_CHANNELS = {
   event: 'capture-window:event',
 } as const;
 
+/** The small assistant window: it can show the status and send back these few words. */
+export const OVERLAY_CHANNELS = {
+  status: 'overlay:status',
+  action: 'overlay:action',
+} as const;
+
+export type OverlayAction =
+  | { type: 'ready' }
+  | { type: 'yes' }
+  | { type: 'no' }
+  | { type: 'stop' }
+  | { type: 'height'; height: number };
+
 export type CaptureChannelName = 'mic' | 'system';
 
 export type CaptureWindowEvent =

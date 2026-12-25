@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import type { Answer } from '@meeting-assistant/core';
+import { ASSISTANT_SHORTCUTS } from './types';
 import type {
   AppInfo,
+  AssistantStatus,
   CaptureStatus,
   DetectedMeeting,
   EmailDraftRow,
@@ -65,6 +67,16 @@ const settingsPatch = z
       .strict(),
     notifications: z.boolean(),
     appearance: z.enum(['system', 'light', 'dark']),
+    assistant: z
+      .object({
+        enabled: z.boolean(),
+        shortcut: z.enum(ASSISTANT_SHORTCUTS),
+        handsFree: z.boolean(),
+        smart: z.boolean(),
+        speak: z.boolean(),
+      })
+      .partial()
+      .strict(),
   })
   .partial()
   .strict();
@@ -162,6 +174,12 @@ export const IPC_SCHEMAS = {
   'email:open': z.tuple([id]),
   'email:copy': z.tuple([id]),
   'search:query': z.tuple([text(500)]),
+  'assistant:status': z.tuple([]),
+  'assistant:getSpeech': z.tuple([]),
+  'assistant:toggle': z.tuple([]),
+  'assistant:run': z.tuple([text(1000).min(1)]),
+  'assistant:confirm': z.tuple([z.boolean()]),
+  'assistant:stop': z.tuple([]),
   'data:deleteAll': z.tuple([z.literal('DELETE')]),
   'data:loadSamples': z.tuple([]),
   'data:removeSamples': z.tuple([]),
@@ -210,6 +228,12 @@ export interface Results {
   'email:open': EmailResult;
   'email:copy': EmailResult;
   'search:query': SearchResult;
+  'assistant:status': AssistantStatus;
+  'assistant:getSpeech': void;
+  'assistant:toggle': void;
+  'assistant:run': void;
+  'assistant:confirm': void;
+  'assistant:stop': void;
   'data:deleteAll': void;
   'data:loadSamples': void;
   'data:removeSamples': void;

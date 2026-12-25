@@ -3,6 +3,7 @@ import {
   CheckSquare,
   Home as HomeIcon,
   ListVideo,
+  Mic,
   Pause,
   Play,
   Search as SearchIcon,
@@ -21,6 +22,7 @@ import { MeetingDetail } from './views/MeetingDetail';
 import { Tasks } from './views/Tasks';
 import { Search } from './views/Search';
 import { SettingsView } from './views/Settings';
+import { AssistantView } from './views/Assistant';
 import { Onboarding } from './views/Onboarding';
 import type {
   AppInfo,
@@ -155,12 +157,15 @@ const NAV = [
   { to: '/meetings', label: 'Meetings', icon: ListVideo },
   { to: '/tasks', label: 'Tasks', icon: CheckSquare },
   { to: '/search', label: 'Search', icon: SearchIcon },
+  { to: '/assistant', label: 'Assistant', icon: Mic },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
 function Layout() {
   const path = useRoute();
-  const { capture } = useApp();
+  const { capture, info } = useApp();
+  // The assistant works on Windows only for now.
+  const hasAssistant = info.platform === 'win32' || info.env === 'test';
   const active = (to: string) =>
     to === '/'
       ? path === '/'
@@ -172,6 +177,7 @@ function Layout() {
   else if (active('/meetings')) page = <Meetings />;
   else if (active('/tasks')) page = <Tasks />;
   else if (active('/search')) page = <Search path={path} />;
+  else if (active('/assistant')) page = <AssistantView />;
   else if (active('/settings')) page = <SettingsView />;
   else page = <Home />;
 
@@ -194,17 +200,19 @@ function Layout() {
           </span>
           Meeting Assistant
         </div>
-        {NAV.map(({ to, label, icon: Icon }) => (
-          <a
-            key={to}
-            href={`#${to}`}
-            className="nav-item"
-            aria-current={active(to) ? 'page' : undefined}
-          >
-            <Icon size={16} aria-hidden />
-            {label}
-          </a>
-        ))}
+        {NAV.filter((n) => n.to !== '/assistant' || hasAssistant).map(
+          ({ to, label, icon: Icon }) => (
+            <a
+              key={to}
+              href={`#${to}`}
+              className="nav-item"
+              aria-current={active(to) ? 'page' : undefined}
+            >
+              <Icon size={16} aria-hidden />
+              {label}
+            </a>
+          ),
+        )}
         {/* The live view on Home has the full controls; everywhere else the pill keeps capture visible. */}
         <div className="sidebar-footer">
           {capture.state !== 'idle' && path !== '/' && <CapturePill />}

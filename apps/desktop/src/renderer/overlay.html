@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Assistant</title>
+    <link rel="stylesheet" href="./overlay/overlay.css" />
+  </head>
+  <body>
+    <main id="card" aria-live="polite">
+      <div class="line">
+        <span id="dot" aria-hidden="true"></span>
+        <strong id="title"></strong>
+        <button id="stop" type="button">Stop</button>
+      </div>
+      <p id="heard"></p>
+      <p id="message"></p>
+      <pre id="detail" tabindex="0"></pre>
+      <div id="answer">
+        <button id="yes" type="button">Yes, go ahead</button>
+        <button id="no" type="button">No</button>
+      </div>
+      <p id="hint"></p>
+    </main>
+    <script type="module" src="./overlay/overlay.ts"></script>
+  </body>
+</html>

@@ -25,7 +25,10 @@ port?.on('message', ({ data }) => {
 async function handle(msg: ToWorker): Promise<void> {
   try {
     if (msg.type === 'init') {
-      engine = await SpeechEngine.create(msg.paths, { numThreads: msg.numThreads });
+      engine = await SpeechEngine.create(msg.paths, {
+        numThreads: msg.numThreads,
+        speakerLabels: msg.speakerLabels,
+      });
       send({ type: 'ready' });
       return;
     }

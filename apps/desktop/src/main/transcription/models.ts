@@ -25,6 +25,13 @@ export interface ModelFile {
   url: string;
   sha256: string;
   bytes: number;
+  /** Earlier uploads of the same model that are fine to keep using when already installed. */
+  earlier?: string[];
+  /**
+   * Set when upstream now serves the same model with something added. The download is checked
+   * against this hash, `added` is cut out, and the result must then match `sha256` exactly.
+   */
+  published?: { sha256: string; added: Buffer };
   /** "archive" files are .tar.bz2 and extract to `dir`. */
   kind: 'archive' | 'file';
   dir?: string;
@@ -44,7 +51,13 @@ export const SUPPORT_FILES: ModelFile[] = [
     id: 'speaker',
     url: `${BASE}/speaker-recongition-models/wespeaker_en_voxceleb_resnet34.onnx`,
     sha256: '5ef208a9da1453335308a6b6f4e6dfbd7e183a38b604de0a57664f45d257fe94',
-    bytes: 26_534_365,
+    bytes: 26_534_404,
+    // On 2026-12-07 upstream added one setting to the file. It changes how alike two recordings of
+    // a voice score, and with our tuned limits one person became several speakers.
+    published: {
+      sha256: '6928c40c3b5c695352998c261cb6f2250c4e52a991e324c0f63c2e10fe7c31f8',
+      added: Buffer.from('r%\n\x16feature_normalize_type\x12\x0bglobal-mean', 'latin1'),
+    },
     kind: 'file',
     fileName: 'wespeaker_en_voxceleb_resnet34.onnx',
   },
@@ -82,8 +95,12 @@ export const ASR_MODELS: Record<
     languages: 'English and 24 other European languages',
     engine: 'transducer',
     url: `${BASE}/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2`,
-    sha256: '1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9',
-    bytes: 487_211_443,
+    sha256: '45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d',
+    bytes: 488_140_948,
+    earlier: [
+      '1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9',
+      '5793d0fd397c5778d2cf2126994d58e9d56b1be7c04d13c7a15bb1b4eafb16bf',
+    ],
     kind: 'archive',
     dir: 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8',
   },
@@ -102,7 +119,9 @@ export function isInstalled(root: string, f: ModelFile): boolean {
   const marker = installedMarker(root, f);
   if (!existsSync(marker)) return false;
   const target = f.kind === 'archive' ? join(root, f.dir!) : join(root, f.fileName!);
-  return existsSync(target) && readFileSync(marker, 'utf8').trim() === f.sha256;
+  if (!existsSync(target)) return false;
+  const installed = readFileSync(marker, 'utf8').trim();
+  return installed === f.sha256 || (f.earlier?.includes(installed) ?? false);
 }
 
 export function modelsReady(root: string, model: ModelId): boolean {
@@ -189,7 +208,7 @@ export async function downloadFiles(opts: DownloadOptions & { files: ModelFile[]
       throw err;
     }
     const digest = hash.digest('hex');
-    if (digest !== f.sha256) {
+    if (digest !== (f.published?.sha256 ?? f.sha256) || !restore(tmp, f)) {
       rmSync(tmp, { force: true });
       throw new Error(
         'The downloaded speech model did not pass its integrity check, so it was deleted. Try again; if it fails again, the file on the download site may have changed: choose another speech model in Settings, or update the app.',
@@ -211,6 +230,21 @@ export async function downloadFiles(opts: DownloadOptions & { files: ModelFile[]
     done += f.bytes;
     opts.onProgress(done, total);
   }
+}
+
+/** Turn a file upstream has added to back into the one we pinned. False if it does not match. */
+function restore(path: string, f: ModelFile): boolean {
+  if (!f.published) return true;
+  const data = readFileSync(path);
+  const at = data.indexOf(f.published.added);
+  if (at < 0) return false;
+  const original = Buffer.concat([
+    data.subarray(0, at),
+    data.subarray(at + f.published.added.length),
+  ]);
+  if (createHash('sha256').update(original).digest('hex') !== f.sha256) return false;
+  writeFileSync(path, original, { mode: 0o600 });
+  return true;
 }
 
 function extractTarBz2(archive: string, dest: string, tar: string): Promise<void> {

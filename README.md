@@ -19,6 +19,7 @@ It works the same with Microsoft Teams, Zoom, Google Meet, Slack huddles or anyt
 - **My Tasks** across all meetings: open, in progress, blocked, overdue, completed.
 - **Search and ask** across meetings ("What do I owe?", "What did we decide about the vendor?"), with links to the source.
 - **Recurring meetings**: what changed since last time.
+- **Voice assistant (Windows, new)**: press Ctrl + Shift + Space and say what you need. It opens apps and websites, searches, changes settings, types and presses keys, all understood on your computer. With Smart control turned on, Claude can look at the screen and do bigger jobs with the mouse and keyboard. Off until you turn it on. See [docs/voice-assistant.md](docs/voice-assistant.md).
 - **Privacy**: local by default, raw audio deleted after processing, delete a meeting or everything at any time, optional automatic deletion.
 - **Sample meetings** (Acme Demo Corporation) to try everything without a real meeting.
 

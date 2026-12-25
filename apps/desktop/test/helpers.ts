@@ -19,6 +19,7 @@ export const TEST_ENV: Env = {
   demoSpeed: 1000,
   claudeApiKey: null,
   testMeetingAudio: null,
+  testMicAudio: null,
   detectInTest: false,
   testDeny: new Set(),
   aiOverride: null,

@@ -30,6 +30,8 @@ import { UtilityTranscriber } from './transcription/client';
 import { modelPaths } from './transcription/models';
 import { setupUpdater } from './updater';
 import { createIpcHandler } from './ipc-handler';
+import { commandPaths } from './assistant/speech';
+import { createAssistant, type AssistantHost } from './assistant/host';
 import { APP_CHANNELS } from '../shared/channels';
 import type { AppEvent, CaptureStatus } from '../shared/types';
 import { captureHeadline } from '../shared/capture-label';
@@ -41,6 +43,8 @@ if (env.fakePermissions) {
   // Test only: Chromium's fake microphone lets CI exercise the real capture path.
   app.commandLine.appendSwitch('use-fake-device-for-media-stream');
   app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
+  if (env.testMicAudio)
+    app.commandLine.appendSwitch('use-file-for-fake-audio-capture', `${env.testMicAudio}%noloop`);
 }
 if (process.platform === 'linux')
   app.commandLine.appendSwitch('enable-features', 'PulseaudioLoopbackForScreenShare');
@@ -61,11 +65,13 @@ if (!app.requestSingleInstanceLock()) {
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let services: Services;
+let assistantHost: AssistantHost | null = null;
 let quitting = false;
 let blockerId: number | null = null;
 
 function emit(e: AppEvent): void {
   if (e.type === 'capture') onCaptureStatus(e.status);
+  if (e.type === 'assistant') assistantHost?.show(e.status);
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(APP_CHANNELS.event, e);
 }
 
@@ -165,9 +171,32 @@ async function main(): Promise<void> {
     detected: () => detector.detected,
     screenSource: electronScreenSource(() => env.testDeny.has('screen')),
     ownTitles: () => BrowserWindow.getAllWindows().map((w) => w.getTitle()),
+    createAssistant: (s) => {
+      assistantHost = createAssistant({
+        services: s,
+        env,
+        preloadDir: join(__dirname, '../preload'),
+        rendererDir: join(__dirname, '../renderer'),
+        rendererUrl: rendererUrl(),
+        helperPath: iconPath('assistant.ps1'),
+        mainWindow: () => mainWindow,
+        createTranscriber: () =>
+          new UtilityTranscriber(
+            join(__dirname, 'transcription-worker.js'),
+            commandPaths(join(dataDir, 'models'), s.settings.get().transcription.model),
+            2,
+            false,
+          ),
+        emit,
+      });
+      return assistantHost.assistant;
+    },
     checkUpdates: () => updater.check(),
     logPath: () => log.path,
-    onSettingsChanged: () => syncDetector(),
+    onSettingsChanged: () => {
+      syncDetector();
+      assistantHost?.sync();
+    },
   });
   const updater = setupUpdater({ enabled: app.isPackaged && env.appEnv === 'production', emit });
 
@@ -186,6 +215,7 @@ async function main(): Promise<void> {
     else detector.stop();
   };
   syncDetector();
+  assistantHost?.sync();
 
   const { interrupted } = await services.startup();
   if (interrupted.length) {
@@ -337,13 +367,16 @@ function onCaptureStatus(s: CaptureStatus): void {
     powerSaveBlocker.stop(blockerId);
     blockerId = null;
   }
-  globalShortcut.unregisterAll();
+  // Only these two: the assistant keeps its own shortcut during meetings.
+  globalShortcut.unregister('CommandOrControl+Shift+.');
+  globalShortcut.unregister('CommandOrControl+Shift+,');
   if (active) {
     globalShortcut.register('CommandOrControl+Shift+.', () => void stopFromShortcut());
     globalShortcut.register('CommandOrControl+Shift+,', () => void togglePause());
   }
   updateTray(s);
   buildMenu();
+  assistantHost?.sync();
 }
 
 async function stopFromShortcut(): Promise<void> {
@@ -479,6 +512,7 @@ async function confirmQuit(): Promise<void> {
     if (response !== 0) return;
   }
   quitting = true;
+  assistantHost?.close();
   try {
     await services.shutdown();
   } catch (err) {

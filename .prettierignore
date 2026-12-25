@@ -1,8 +1,10 @@
 pnpm-lock.yaml
 out/
+out-lite/
 dist/
 release/
 coverage/
 packages/core/fixtures/**/*.json
 playwright-report/
 test-results/
+windows/voice-assistant/

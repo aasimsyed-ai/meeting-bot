@@ -47,6 +47,17 @@ Data is not encrypted at rest beyond the OS account's own protection (for exampl
 - **No actions from model output.** The model returns structured data only. It cannot send email, delete data, change settings or call tools.
 - **Names are never invented.** Unknown speakers stay "Speaker N" until the user names them.
 
+## Voice assistant
+
+- Off until the user turns it on. Tests use a stand-in computer, never the real one.
+- Microphone audio is turned into text on the device and never saved. With Hands-free on, words before "Hey computer" are dropped. Recent commands are kept in memory only.
+- The script edition (ADR-020) serves its page on 127.0.0.1 only. Requests need a secret made at each start and the right host and origin. The Claude key is locked with Windows data protection. Node.js and the speech engine are checked against pinned hashes, and Node.js also for its signature, before use.
+- Smart control sends the command and pictures of the main screen to Claude while a job runs, so anything visible is included. Without it, nothing is sent by the assistant itself (a web search opens in the browser as usual).
+- PowerShell scripts, restart and shut down never run until the user approves them in the app. The exact script is shown.
+- Asking before sending, buying or deleting by mouse and keyboard is an instruction to the model, not a technical lock. The user should watch it work.
+- Text on the screen is treated as information, not instructions. This lowers the risk of prompt injection but cannot remove it.
+- Moving the mouse or pressing the shortcut stops the job. Only http and https addresses can be opened.
+
 ## Access control
 
 Every meeting has a tenant and an owner. The data layer checks a shared policy (`packages/core/src/access.ts`) on every read and write: owner, admin, organizer, attendee, external attendee, or no access, and never across tenants. The desktop app is single-user today; the policy exists so a future sync server has correct boundaries from day one. Tests: `core/test/security.test.ts`, `desktop/test/repo.test.ts`.

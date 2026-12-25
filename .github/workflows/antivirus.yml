@@ -1,0 +1,57 @@
+name: Antivirus scan
+
+# Scans an installer built by CI with Microsoft Defender. Run it by hand with a CI run number,
+# or change this file on a branch to scan the default one.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: CI run that built the installer
+        required: true
+  push:
+    paths: ['.github/workflows/antivirus.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  defender:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: installer-windows-latest
+          path: installer
+          run-id: ${{ inputs.run_id || '51787638811' }}
+          github-token: ${{ github.token }}
+      - name: Scan the installer and everything inside it
+        shell: powershell
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          & $mp -SignatureUpdate
+          Get-MpComputerStatus | Format-List AMServiceEnabled, AntivirusEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
+          function Scan($path) {
+            $out = & $mp -Scan -ScanType 3 -File $path -DisableRemediation 2>&1 | Out-String
+            Write-Host "== $path (exit $LASTEXITCODE)"
+            Write-Host $out
+            return $LASTEXITCODE
+          }
+          # A harmless standard test file first, to prove that the scanner really detects things.
+          New-Item -ItemType Directory control | Out-Null
+          $test = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR' + '-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+          [IO.File]::WriteAllText("$pwd\control\test.txt", $test)
+          $control = Scan "$pwd\control"
+          $setup = (Get-ChildItem installer -Recurse -Filter 'Meeting-Assistant-Setup-*.exe' | Select-Object -First 1).FullName
+          Get-FileHash $setup -Algorithm SHA256 | Format-List
+          $whole = Scan $setup
+          7z x $setup -oouter -y | Out-Null
+          Get-ChildItem outer -Recurse -Filter 'app-*.7z' | ForEach-Object { 7z x $_.FullName -oapp -y | Out-Null }
+          Write-Host "Files unpacked: $((Get-ChildItem app -Recurse -File).Count)"
+          $inside = Scan "$pwd\app"
+          if ($control -ne 2) { throw 'The scanner missed the test file, so this result means nothing.' }
+          if (-not (Test-Path 'app\resources\app.asar')) { throw 'The app was not unpacked.' }
+          if ($whole -ne 0 -or $inside -ne 0) { throw 'Defender reported something. See above.' }
+          Write-Host 'Nothing found.'
+          exit 0
