@@ -18,7 +18,12 @@ $Link = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Voice Assistant.lnk
 
 function Stop-Running {
   Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Node } | Stop-Process -Force
-  Start-Sleep -Milliseconds 500
+  # Our own window only: the Edge that was started with this app's folder.
+  $window = Join-Path $Home2 'window'
+  Get-CimInstance Win32_Process -Filter "Name = 'msedge.exe'" |
+    Where-Object { $_.CommandLine -and $_.CommandLine.Contains($window) } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  Start-Sleep -Seconds 1
 }
 
 function Get-Node {

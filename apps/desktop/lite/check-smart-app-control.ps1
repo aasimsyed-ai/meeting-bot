@@ -58,6 +58,9 @@ if (Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq 
 Write-Host 'Closing the window ended it.'
 
 Write-Host "`n== Uninstall"
+# With the window still open, as people would.
+Start-Process (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Voice Assistant.lnk')
+Start-Sleep 12
 & "$home2\Uninstall.cmd"
 if ($LASTEXITCODE -ne 0 -or (Test-Path $home2)) { throw 'Uninstall.cmd left something behind' }
 
