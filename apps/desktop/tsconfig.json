@@ -6,5 +6,12 @@
     "types": ["node"],
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "e2e", "test", "electron.vite.config.ts", "vite.lite.config.ts", "playwright.config.ts"]
+  "include": [
+    "src",
+    "e2e",
+    "test",
+    "electron.vite.config.ts",
+    "vite.lite.config.ts",
+    "playwright.config.ts"
+  ]
 }

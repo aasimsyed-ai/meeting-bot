@@ -2,3 +2,6 @@
 windows/*.cmd text eol=crlf
 windows/*.ps1 text eol=crlf
 windows/*.txt text eol=crlf
+apps/desktop/lite/*.cmd text eol=crlf
+apps/desktop/lite/*.ps1 text eol=crlf
+apps/desktop/lite/*.txt text eol=crlf
