@@ -6,5 +6,8 @@ apps/desktop/lite/*.cmd text eol=crlf
 apps/desktop/lite/*.ps1 text eol=crlf
 apps/desktop/lite/*.txt text eol=crlf
 windows/voice-assistant/*.cmd text eol=crlf
+windows/voice-assistant/*.txt text eol=crlf
+windows/voice-assistant/app/*.ps1 text eol=crlf
+windows/voice-assistant/app/*.txt text eol=lf
 # Built from apps/desktop/src/lite with "pnpm build:lite".
 windows/voice-assistant/** linguist-generated
