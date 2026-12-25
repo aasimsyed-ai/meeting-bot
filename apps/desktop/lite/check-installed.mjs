@@ -96,7 +96,9 @@ if (!(await run('Take a screenshot')).ok) fail('no screenshot');
 if (!(await run('Open Notepad')).ok) fail('Notepad did not open');
 if (!last.status.shortcutOk) fail('the shortcut was not registered');
 const key = `sk-ant-${'test'.repeat(8)}`;
-if ((await (await call('key', key)).json()) !== true || !last.hasKey) fail('key not saved');
+const answer = await call('key', key);
+if (!answer.ok || (await answer.json()) !== true) fail(`key not saved (${answer.status})`);
+await until('key saved', () => last.hasKey);
 const saved = readFileSync(
   join(process.env.LOCALAPPDATA, 'Voice Assistant', 'settings.json'),
   'utf8',
